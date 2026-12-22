@@ -1,0 +1,74 @@
+package com.metrolist.shared.playlist
+
+import com.metrolist.shared.api.PlaylistSongAlreadyPresentException
+import com.metrolist.shared.api.YouTubeRepository
+import com.metrolist.shared.api.YouTubeSessionExpiredException
+import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
+import kotlin.time.Duration.Companion.minutes
+
+private fun Throwable.isTransportFailure(): Boolean =
+    this is IOException || this is HttpRequestTimeoutException || !PlaybackNetworkStateStore.current.connected
+
+object PendingPlaylistAdds {
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
+    fun bind(
+        database: MusicDatabase,
+        scope: CoroutineScope,
+    ) {
+        scope.launch { PlaybackNetworkStateStore.state.collect { if (it.connected) wake.trySend(Unit) } }
+        scope.launch {
+            while (true) {
+                val _ = runCatching { sync(database, GlobalYouTubeRepository.instance) }
+                withTimeoutOrNull(5.minutes) { wake.receive() }
+            }
+        }
+    }
+
+    internal suspend fun sync(
+        database: MusicDatabase,
+        repository: YouTubeRepository,
+    ) {
+        if (!repository.canManagePlaylists()) return
+        val dao = database.dao()
+        val accountKey = repository.playbackReportingAccountKey() ?: return
+        val skipped = mutableSetOf<Int>()
+        while (repository.playbackReportingAccountKey() == accountKey) {
+            val synced: String? =
+                playlistAddMutex.withLock {
+                    val row = dao.pendingPlaylistAdds(accountKey).firstOrNull { it.id !in skipped } ?: return
+                    val remoteId = remotePlaylistId(dao.findPlaylistEntity(row.playlistId), row.playlistId)
+                    val session = repository.playbackTrackingSession()
+                    if (repository.playbackReportingAccountKey(session) != accountKey) return
+                    val error =
+                        remoteId?.let {
+                            repository
+                                .addToPlaylistLocked(
+                                    it,
+                                    row.songId,
+                                    allowDuplicate = false,
+                                    notifyChange = false,
+                                    session = session,
+                                ).exceptionOrNull()
+                        }
+                    if (remoteId == null || (error != null && error !is PlaylistSongAlreadyPresentException)) {
+                        if (error != null && (error.isTransportFailure() || error is YouTubeSessionExpiredException)) return
+                        skipped += row.id
+                        return@withLock null
+                    }
+                    dao.clearPendingPlaylistAdd(row.id)
+                    remoteId
+                }
+            if (synced != null) PlaylistChanges.notifyChanged(synced)
+        }
+    }
+}

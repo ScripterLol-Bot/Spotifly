@@ -1,0 +1,36 @@
+/**
+ * Metrolist Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
+
+package com.metrolist.shared.utils
+
+import java.io.File
+
+object XdgUtils {
+    fun getXdgDataHome(): File = portable("data") ?: getSystemXdgDataHome()
+
+    fun getSystemXdgDataHome(): File = xdgHome("XDG_DATA_HOME", ".local/share")
+
+    fun getXdgCacheHome(): File = portable("cache") ?: xdgHome("XDG_CACHE_HOME", ".cache")
+
+    fun getXdgStateHome(): File = portable("state") ?: getSystemXdgStateHome()
+
+    fun getSystemXdgStateHome(): File = xdgHome("XDG_STATE_HOME", ".local/state")
+
+    fun getXdgConfigHome(): File = portable("config") ?: xdgHome("XDG_CONFIG_HOME", ".config")
+
+    private fun portable(name: String): File? = PortableMode.directory?.let { File(it, name) }
+
+    private fun xdgHome(
+        variable: String,
+        fallback: String,
+    ): File {
+        val env = System.getenv(variable)
+        return if (env != null && File(env).isAbsolute) {
+            File(env)
+        } else {
+            File(System.getProperty("user.home"), fallback)
+        }
+    }
+}
