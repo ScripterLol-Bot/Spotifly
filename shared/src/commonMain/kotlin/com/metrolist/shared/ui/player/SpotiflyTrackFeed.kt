@@ -126,7 +126,7 @@ internal fun SpotiflyTrackFeed(
                     Control(Icons.Filled.MoreVert, "More options", action = menu)
                 }
                 Spacer(Modifier.height(6.dp))
-                cover(Modifier.size(artWidth).clip(RoundedCornerShape(7.dp)).background(panel))
+                cover(Modifier.size(artWidth))
                 Column(Modifier.padding(horizontal = 10.dp)) {
                     if (Settings.shared.showLyricsOnPlayer && preview.isNotEmpty()) {
                         Text(preview.first(), Modifier.fillMaxWidth().clickable(onClick = lyrics).padding(vertical = 18.dp),
@@ -154,7 +154,7 @@ internal fun SpotiflyTrackFeed(
                 }
                 Spacer(Modifier.height(6.dp))
                 FeedRow {
-                    cast?.let { Control(Icons.Outlined.Cast, "Cast", action = it) }
+                    cast?.let { Control(Icons.Outlined.Devices, "Audio output and devices", action = it) }
                     video?.let { Control(Icons.Outlined.SmartDisplay, "Video", action = it) }
                     Control(if (state.repeatMode == 1) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                         "Repeat", if (state.repeatMode != 0) green else Color.White) { model.toggleRepeat() }
@@ -217,8 +217,11 @@ internal fun SpotiflyTrackFeed(
                     save()
                     Control(play, playLabel) { model.togglePlayPause() }
                 }
+                val total = state.duration.takeIf { it > 0 } ?: song.duration ?: 0L
                 Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = .18f))) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth((position.value.toFloat() / state.duration.coerceAtLeast(1L)).coerceIn(0f, 1f)).background(Color.White))
+                    if (total > 0 && !state.isLive) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth((position.value.toFloat() / total).coerceIn(0f, 1f)).background(Color.White))
+                    }
                 }
             }
         }

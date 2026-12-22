@@ -1142,6 +1142,9 @@ private fun ModernMiniPlayerContent(
 
         Spacer(modifier = Modifier.width(12.dp))
 
+        if (Settings.shared.showPlayerCastButton && !LocalIsTv.current && !isListenTogetherGuest) {
+            MiniAudioButton(secondaryContentColor)
+        }
         MiniPlayerActions(
             isLiked = isLiked,
             isArtistSubscribed = isArtistSubscribed,
@@ -1152,6 +1155,19 @@ private fun ModernMiniPlayerContent(
             contentColor = secondaryContentColor,
         )
     }
+}
+
+@Composable
+private fun MiniAudioButton(tint: Color) {
+    var show by remember { mutableStateOf(false) }
+    IconButton(onClick = { show = true }) {
+        Icon(
+            MetrolistIcons.Outlined.Devices,
+            androidx.compose.ui.res.stringResource(com.metrolist.android.R.string.speaker_output),
+            tint = tint,
+        )
+    }
+    if (show) com.metrolist.android.ui.screens.PlayerDeviceConnectSheet(onDismissRequest = { show = false })
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -1245,14 +1261,21 @@ private fun VintageMiniPlayerContent(
             )
         }
 
+        val audioButton = Settings.shared.showPlayerCastButton && !LocalIsTv.current && !isListenTogetherGuest
+        if (audioButton) MiniAudioButton(contentColor)
         if (Settings.shared.showMiniPlayerLikeButton) {
             val liked = SongLikeState.isLikedAsState(currentSong.id)
             IconButton(onClick = onLike) {
-                Icon(
-                    imageVector = if (liked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
-                    contentDescription = stringResource(if (liked) Res.string.unlike else Res.string.action_like),
-                    tint = if (liked) Color(0xFF1ED760) else contentColor,
-                )
+                val badge = if (liked) Modifier.background(Color(0xFF1ED760), CircleShape)
+                    else Modifier.border(1.6.dp, contentColor, CircleShape)
+                Box(Modifier.size(21.dp).then(badge), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (liked) MetrolistIcons.Filled.Check else MetrolistIcons.Filled.Add,
+                        contentDescription = stringResource(if (liked) Res.string.unlike else Res.string.action_like),
+                        tint = if (liked) Color.Black else contentColor,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
             }
         }
         IconButton(
@@ -1290,7 +1313,7 @@ private fun VintageMiniPlayerContent(
             }
         }
 
-        IconButton(
+        if (!audioButton || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 400) IconButton(
             onClick = onSkipNext,
             enabled = canSkipNext,
             colors =

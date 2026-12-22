@@ -9,7 +9,7 @@
 ## Screenshots
 
 <p align="center">
-  <a href="docs/spotifly/screens/home.png"><img src="docs/spotifly/screens/home.png" width="31%" alt="Home with quick picks and the mini-player"></a>
+  <a href="docs/spotifly/screens/home.png"><img src="docs/spotifly/screens/home.png" width="31%" alt="Home with recent rotation, artist shortcuts and the mini-player"></a>
   <a href="docs/spotifly/screens/track.png"><img src="docs/spotifly/screens/track.png" width="31%" alt="Now Playing with album artwork and a synced lyric"></a>
   <a href="docs/spotifly/screens/library.png"><img src="docs/spotifly/screens/library.png" width="31%" alt="Library with favorites, downloads and playlists"></a>
 </p>
@@ -41,6 +41,10 @@ This build uses the application ID `app.spotifly.music.debug`. You can keep Metr
 | To do this | Where to go |
 | --- | --- |
 | Start listening | Choose a recommendation in Home or search for a song, album or artist. |
+| Replay a recent song | Open **Home → All**. Once you have listening history, **Your recent rotation** shows up to six distinct tracks, newest first. Use the down arrow for up to twelve. Long-press a cover for track options. |
+| Switch cover shape | Tap the artwork once in Now Playing to switch between square and circular covers. Double-tap either side to seek. |
+| Connect a speaker | Tap the devices icon in the mini-player or Now Playing. Choose **Bluetooth devices** to pair headphones or a speaker in Android settings. On Android 14 and later, **Audio output** opens the system picker for available outputs. |
+| Resume on connection | Open the devices panel and turn on automatic playback when a Bluetooth audio device connects. |
 | Read along | Tap the mini-player, scroll to **Lyrics preview** and choose **Show lyrics**. |
 | Find the artist | Open **About the artist** for the artist page. Credits list artists and songwriters when available. |
 | Change songs | Select a track in **Up next** or open the full queue. |

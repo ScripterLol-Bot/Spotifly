@@ -174,6 +174,7 @@ import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.constants.QueuePeekHeight
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.change_cover_shape
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.cast
@@ -1250,6 +1251,7 @@ fun PlayerScreen(
             ((isVideoModeResolving && !isVideoModeActive) || shouldPresentMusicVideo)
 
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
+    var roundCover by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
     val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
     val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
@@ -2040,7 +2042,7 @@ fun PlayerScreen(
                                 close = onClose, menu = { showPlayerMenu = true }, queue = ::openQueueSheet,
                                 sleep = { showSleepTimerDialog = true },
                                 artist = onNavigateToArtist, album = onNavigateToAlbum,
-                                cast = if (platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible) {
+                                cast = if (platform.supportsCasting && Settings.shared.showPlayerCastButton) {
                                     { openCastDialog() }
                                 } else null,
                                 video = if (showVideoButton) {
@@ -2048,7 +2050,7 @@ fun PlayerScreen(
                                 } else null,
                                 slider = {
                                     PlayerProgressSlider(
-                                        viewModel = viewModel, duration = uiState.duration, isPlaying = isPlaying,
+                                        viewModel = viewModel, duration = uiState.duration.takeIf { it > 0 } ?: currentSong?.duration ?: 0L, isPlaying = isPlaying,
                                         textBackgroundColor = Color.White, canSeek = true, isCasting = castState.isConnected,
                                         songId = uiState.currentSong?.id, isLive = uiState.isLive || playbackResource?.isLive == true,
                                     )
@@ -2062,7 +2064,9 @@ fun PlayerScreen(
                                     replacementArtworkReady = replacementArtworkReady, currentPositionFlow = viewModel.currentPosition,
                                     playbackTrackKey = viewModel::currentTrackKey, onPrevious = viewModel::previousTrackFromSwipe,
                                     onNext = viewModel::nextTrack,
-                                    modifier = size.artworkSeekGestures(true, artworkSeekStepMs, null, null, Settings.shared.seekExtraSeconds, onArtworkSeek),
+                                    modifier = size.clip(if (roundCover) CircleShape else RoundedCornerShape(7.dp))
+                                        .artworkSeekGestures(true, artworkSeekStepMs, { roundCover = !roundCover },
+                                            stringResource(Res.string.change_cover_shape), Settings.shared.seekExtraSeconds, onArtworkSeek),
                                     overlay = { SeekFeedbackOverlay(feedback = seekFeedback, visible = seekFeedbackVisible) },
                                     adjacentArtwork = { url ->
                                         AsyncImage(url = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

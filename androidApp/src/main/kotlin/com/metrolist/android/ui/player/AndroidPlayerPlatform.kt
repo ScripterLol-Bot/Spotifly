@@ -1,17 +1,12 @@
 package com.metrolist.android.ui.player
 
-import android.Manifest
 import android.app.Activity
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
-import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
@@ -31,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -58,7 +52,6 @@ import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.KIND_DOWNLOAD
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.cast_permission_required
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.queued_songs
 import com.metrolist.shared.generated.resources.remove_from_queue
@@ -67,7 +60,6 @@ import com.metrolist.shared.generated.resources.share_song_to_story
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.SongItem
-import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupContent
@@ -155,30 +147,7 @@ class AndroidPlayerPlatform(
     }
 
     @Composable
-    override fun rememberCastDialogLauncher(onShowCastDialog: () -> Unit): () -> Unit {
-        val castPermissionRequiredText = stringResource(Res.string.cast_permission_required)
-
-        val context = LocalContext.current
-        val permissionLauncher =
-            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted && Settings.shared.castEnabled) {
-                    onShowCastDialog()
-                } else {
-                    Toast.makeText(context, castPermissionRequiredText, Toast.LENGTH_SHORT).show()
-                }
-            }
-        return launch@{
-            if (!Settings.shared.castEnabled) return@launch
-            if (
-                Build.VERSION.SDK_INT < 37 ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
-            ) {
-                onShowCastDialog()
-            } else {
-                permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-            }
-        }
-    }
+    override fun rememberCastDialogLauncher(onShowCastDialog: () -> Unit): () -> Unit = onShowCastDialog
 
     @Composable
     override fun PlayerWindowEffects(

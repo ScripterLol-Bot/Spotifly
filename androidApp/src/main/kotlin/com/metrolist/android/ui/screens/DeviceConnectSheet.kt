@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
+import com.metrolist.android.R
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
@@ -40,7 +41,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PlayerDeviceConnectSheet(
     onDismissRequest: () -> Unit,
-    onNavigateToIntegrations: () -> Unit,
+    onNavigateToIntegrations: (() -> Unit)? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current
     val castState = playerConnection?.castState?.collectAsState()?.value ?: CastState()
@@ -50,10 +51,6 @@ fun PlayerDeviceConnectSheet(
             ?.collectAsState()
             ?.value
             .orEmpty()
-    LifecycleStartEffect(playerConnection, Settings.shared.castEnabled) {
-        if (Settings.shared.castEnabled) playerConnection?.startCastDiscovery()
-        onStopOrDispose { playerConnection?.stopCastDiscovery() }
-    }
     val context = LocalContext.current
     val manager = AndroidDeviceConnect.manager
     val state by manager.state.collectAsState()
@@ -61,6 +58,14 @@ fun PlayerDeviceConnectSheet(
     val scope = rememberCoroutineScope()
     val requiredPermission = AndroidDeviceConnect.requiredLocalNetworkPermission()
     var permissionGranted by remember { mutableStateOf(AndroidDeviceConnect.canUseLocalNetwork(context)) }
+    LifecycleStartEffect(playerConnection, Settings.shared.castEnabled, permissionGranted) {
+        permissionGranted = AndroidDeviceConnect.canUseLocalNetwork(context)
+        if (Settings.shared.castEnabled && permissionGranted) playerConnection?.startCastDiscovery()
+        onStopOrDispose { playerConnection?.stopCastDiscovery() }
+    }
+    val castPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        permissionGranted = it
+    }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             permissionGranted = granted
@@ -83,6 +88,14 @@ fun PlayerDeviceConnectSheet(
             ),
     ) {
         ConnectedDevicesContent(
+            audioOutputs = {
+                AudioOutputs(castState.isConnected)
+                if (!permissionGranted && requiredPermission != null && Settings.shared.castEnabled) {
+                    androidx.compose.material3.TextButton(onClick = { castPermission.launch(requiredPermission) }) {
+                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.allow_network_audio))
+                    }
+                }
+            },
             modifier = Modifier.fillMaxHeight(),
             devices = castDevices,
             castState = castState,

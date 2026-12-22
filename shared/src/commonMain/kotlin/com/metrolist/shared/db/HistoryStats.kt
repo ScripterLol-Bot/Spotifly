@@ -943,6 +943,19 @@ suspend fun MusicDatabase.historySong(eventId: Long): SongItem? =
         ?.song
         ?.toSongItem()
 
+fun MusicDatabase.recentRotation(): Flow<List<SongItem>> =
+    historyChanges()
+        .map {
+            val ids = recentVisibleHistory(limit = 60)
+                .filterNot { it.songId.startsWith("lastfm:") }
+                .distinctBy { it.songId }
+                .map { it.id }
+            if (ids.isEmpty()) return@map emptyList<SongItem>()
+            val rows = dao().historyEventsById(ids).associateBy { it.event.id }
+            BlockedContent.filterPlayableSongs(ids.mapNotNull { rows[it]?.withHistoricalMetadata()?.song?.toSongItem() })
+                .take(12)
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
 fun MusicDatabase.mostPlayedHistorySongs(
     limit: Int = 100,
     sinceMs: Long = Long.MIN_VALUE,

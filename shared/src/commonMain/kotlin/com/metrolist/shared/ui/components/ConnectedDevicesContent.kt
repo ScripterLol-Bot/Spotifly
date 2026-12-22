@@ -57,6 +57,9 @@ import com.metrolist.shared.generated.resources.device_connect_default_device_de
 import com.metrolist.shared.generated.resources.device_connect_enable
 import com.metrolist.shared.generated.resources.device_connect_grant_permission
 import com.metrolist.shared.generated.resources.device_connect_pair_hint
+import com.metrolist.shared.generated.resources.external_audio
+import com.metrolist.shared.generated.resources.enable_network_playback
+import com.metrolist.shared.generated.resources.network_playback_hint
 import com.metrolist.shared.generated.resources.disconnect_cast
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.no_compatible_devices
@@ -87,6 +90,7 @@ fun ConnectedDevicesContent(
     permissionRequired: Boolean = false,
     onOpenIntegrations: (() -> Unit)? = null,
     closeButtonModifier: Modifier = Modifier,
+    audioOutputs: (@Composable () -> Unit)? = null,
 ) {
     val activeCast = castState.device.takeIf { Settings.shared.castEnabled && castState.status != CastConnectionStatus.DISCONNECTED }
     val availableCast = devices.filter { Settings.shared.castEnabled && it.id != activeCast?.id }
@@ -103,7 +107,15 @@ fun ConnectedDevicesContent(
             title = stringResource(Res.string.connected_devices),
             actions = { SheetCloseButton(onClick = onClose, modifier = closeButtonModifier) },
         )
-        if (empty) {
+        audioOutputs?.invoke()
+        if (audioOutputs != null) {
+            Text(
+                stringResource(Res.string.external_audio),
+                modifier = Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+        if (empty && audioOutputs == null) {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -121,7 +133,7 @@ fun ConnectedDevicesContent(
                     textAlign = TextAlign.Center,
                 )
             }
-        } else {
+        } else if (!empty) {
             DeviceSectionTitle(stringResource(Res.string.listen_together_connected))
             if (activeCast == null && activePeer == null) {
                 EmptyDeviceSection(stringResource(Res.string.no_device_connected))
@@ -240,13 +252,17 @@ fun ConnectedDevicesContent(
                 Button(onClick = onEnableDeviceConnect, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                     Text(
                         stringResource(
-                            if (permissionRequired) Res.string.device_connect_grant_permission else Res.string.device_connect_enable,
+                            when {
+                                permissionRequired -> Res.string.device_connect_grant_permission
+                                audioOutputs != null -> Res.string.enable_network_playback
+                                else -> Res.string.device_connect_enable
+                            },
                         ),
                     )
                 }
             }
             Text(
-                stringResource(Res.string.device_connect_pair_hint),
+                stringResource(if (audioOutputs != null) Res.string.network_playback_hint else Res.string.device_connect_pair_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (onOpenIntegrations != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

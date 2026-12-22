@@ -13,10 +13,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.metrolist.android.ui.LocalSpotiflyProfile
 import com.metrolist.android.ui.component.TabTopBarHeight
-import com.metrolist.shared.db.mostPlayedHistorySongs
+import com.metrolist.shared.db.recentRotation
+import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.generated.resources.all
 import com.metrolist.shared.generated.resources.devtools_title
-import com.metrolist.shared.generated.resources.keep_listening
 import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.quick_picks
 import com.metrolist.shared.settings.Settings
@@ -203,16 +203,31 @@ fun HomeScreen(
     val topPadding = tabContentTopPadding() - if (profile != null) TabTopBarHeight else 0.dp
     val rotation by remember(database, rootActive, profile != null, selectedChip) {
         if (profile != null && rootActive && selectedChip == null) {
-            database.mostPlayedHistorySongs(limit = 3)
+            database.recentRotation()
         } else {
             flowOf(emptyList<SongItem>())
         }
     }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val picks = remember(uiState, rotation, isHomeItemEnabled, profile != null) {
-        if (profile == null || selectedChip != null) emptyList()
-        else rotation.filter(isHomeItemEnabled).ifEmpty {
-            uiState.loadedHomeSongs().filter(isHomeItemEnabled).take(3)
-        }
+    val showPersonal = profile != null && selectedChip == null
+    val recent = remember(rotation, isHomeItemEnabled, showPersonal) {
+        if (showPersonal) rotation.filter(isHomeItemEnabled) else emptyList()
+    }
+    val suggestions = remember(uiState, recent, isHomeItemEnabled, showPersonal) {
+        if (!showPersonal) emptyList()
+        else uiState.loadedHomeSongs().filter(isHomeItemEnabled).filterNot { item -> recent.any { it.id == item.id } }.take(9)
+    }
+    val tiles = recent.ifEmpty { suggestions.take(6) }
+    val picks = if (recent.isEmpty()) suggestions.drop(6) else suggestions.take(3)
+    val performers = remember(uiState, showPersonal, isOffline) {
+        if (!showPersonal || isOffline) emptyList()
+        else (uiState.similarRecommendations.map { it.artist } +
+            (uiState.sections + uiState.data.orEmpty()).flatMap { it.items.filterIsInstance<ArtistItem>() } +
+            uiState.loadedHomeSongs().flatMap { track ->
+                track.artists.mapNotNull { person ->
+                    person.id?.let { ArtistItem(it, person.name, person.thumbnail ?: track.thumbnail) }
+                }
+            }).filter { it.id.isNotBlank() && !it.thumbnail.isNullOrBlank() && it.title.isNotBlank() }
+            .distinctBy { it.id }.take(12)
     }
 
     val initialTvFocusRequester = remember { FocusRequester() }
@@ -384,6 +399,16 @@ fun HomeScreen(
                                 )
                             }
                         }
+                        if (tiles.isNotEmpty()) {
+                            item(key = "recent_rotation") {
+                                RecentRotation(tiles, recent.isEmpty(), currentSongId.value, onHomeItemClick, onItemLongClick)
+                            }
+                        }
+                        if (performers.isNotEmpty()) {
+                            item(key = "rotation_artists") {
+                                RotationArtists(performers, onNavigateToArtist, onItemLongClick)
+                            }
+                        }
                         if (!isTv) {
                             item(key = "rotation_controls") {
                                 Row(
@@ -392,8 +417,8 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = when {
-                                            picks.isEmpty() -> selectedChip?.title.orEmpty()
-                                            picks.first() in rotation -> stringResource(Res.string.keep_listening)
+                                            selectedChip != null -> selectedChip.title
+                                            recent.isNotEmpty() && picks.isNotEmpty() -> androidx.compose.ui.res.stringResource(com.metrolist.android.R.string.start_listening)
                                             else -> stringResource(Res.string.quick_picks)
                                         },
                                         style = MaterialTheme.typography.titleLarge,
@@ -425,7 +450,7 @@ fun HomeScreen(
                                     onClick = { onHomeItemClick(song) },
                                     onShowMenu = { onItemLongClick(song) },
                                     onLongClick = { onItemLongClick(song) },
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp),
                                     isCurrent = currentSongId.value == song.id,
                                     isPlaying = isPlaying.value && currentSongId.value == song.id,
                                     onArtistClick = onNavigateToArtist,
