@@ -153,7 +153,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="metrolist.cc" />
+                <data android:host="spotifly-web.vercel.app" />
                 <data android:pathPrefix="/listen" />
                 <data android:pathPrefix="/party" />
                 <data android:pathPrefix="/watch" />

@@ -37,7 +37,7 @@ fun normalizeMetrolistShareUrl(text: String): String {
 
     val host = url.host.lowercase().removeSuffix(".")
     val isMetrolistHost =
-        host == "metrolist.cc" || host.endsWith(".metrolist.cc")
+        host == "spotifly-web.vercel.app"
 
     if (isMetrolistHost) {
         val path = url.encodedPath
@@ -101,7 +101,7 @@ fun extractListenTogetherRoomCode(value: String?): String? {
         runCatching {
             Url(
                 if (target.startsWith("metrolist://", ignoreCase = true)) {
-                    target.replaceFirst(Regex("^metrolist://", RegexOption.IGNORE_CASE), "https://metrolist.cc/")
+                    target.replaceFirst(Regex("^metrolist://", RegexOption.IGNORE_CASE), "https://spotifly-web.vercel.app/")
                 } else if (!target.contains("://")) {
                     "https://$target"
                 } else {
@@ -113,7 +113,7 @@ fun extractListenTogetherRoomCode(value: String?): String? {
     if (url != null) {
         val host = url.host.lowercase().removeSuffix(".")
         val isMetrolistHost =
-            host == "metrolist.cc" || host.endsWith(".metrolist.cc")
+            host == "spotifly-web.vercel.app"
 
         if (isMetrolistHost) {
             val path = url.encodedPath.trim('/')

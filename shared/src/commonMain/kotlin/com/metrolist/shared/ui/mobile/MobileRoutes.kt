@@ -195,7 +195,7 @@ internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
     if (!callback.startsWith("metrolist://")) {
         val host = uri?.host?.lowercase()?.removeSuffix(".")
         val isMetrolistHost =
-            uri?.protocol == URLProtocol.HTTPS && (host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)
+            uri?.protocol == URLProtocol.HTTPS && host == "spotifly-web.vercel.app"
         return if (isMetrolistHost) {
             when (path) {
                 "listen" -> listenTogetherInvitation(uri.parameters["code"])

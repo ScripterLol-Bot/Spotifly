@@ -27,14 +27,14 @@ class YouTubeUrlParsingTest {
 
     @Test
     fun wrappedVideoLinksPreserveTargetStartPosition() {
-        val wrapped = "https://metrolist.cc/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%3Ft%3D143s"
+        val wrapped = "https://spotifly-web.vercel.app/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%3Ft%3D143s"
         assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped))
-        assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped.replace("https://metrolist.cc/", "metrolist://")))
+        assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped.replace("https://spotifly-web.vercel.app/", "metrolist://")))
     }
 
     @Test
     fun wrapperTimestampDoesNotOverrideTargetTimestamp() {
-        val wrapped = "https://metrolist.cc/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%3Ft%3D143s&t=999"
+        val wrapped = "https://spotifly-web.vercel.app/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%3Ft%3D143s&t=999"
         assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped))
     }
 
@@ -42,20 +42,20 @@ class YouTubeUrlParsingTest {
     fun wrappedVideoLinksPreserveTargetFragmentTimestamp() {
         assertEquals(
             120_000L,
-            parseYouTubeStartPositionMs("https://metrolist.cc/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%23t%3D2m"),
+            parseYouTubeStartPositionMs("https://spotifly-web.vercel.app/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%23t%3D2m"),
         )
     }
 
     @Test
     fun metrolistWatchLinksPreserveFragmentTimestamp() {
-        assertEquals(120_000L, parseYouTubeStartPositionMs("https://metrolist.cc/watch?v=R93xV3v718s#t=2m"))
+        assertEquals(120_000L, parseYouTubeStartPositionMs("https://spotifly-web.vercel.app/watch?v=R93xV3v718s#t=2m"))
     }
 
     @Test
     fun wrappedNonVideoTargetDoesNotHaveStartPosition() {
         assertEquals(
             0L,
-            parseYouTubeStartPositionMs("https://metrolist.cc/open?url=https%3A%2F%2Fexample.org%2Fwatch%3Fv%3DR93xV3v718s%26t%3D143"),
+            parseYouTubeStartPositionMs("https://spotifly-web.vercel.app/open?url=https%3A%2F%2Fexample.org%2Fwatch%3Fv%3DR93xV3v718s%26t%3D143"),
         )
     }
 
@@ -64,7 +64,7 @@ class YouTubeUrlParsingTest {
         listOf(
             "https://music.youtube.com/browse/MPSP_show?si=shared",
             "metrolist://browse/MPSP_show",
-            "https://metrolist.cc/browse/MPSP_show",
+            "https://spotifly-web.vercel.app/browse/MPSP_show",
         ).forEach {
             assertEquals("MPSP_show", parseYouTubePodcastId(it))
         }
@@ -136,7 +136,7 @@ class YouTubeUrlParsingTest {
 
     @Test
     fun parsesMetrolistCcWatchUrl() {
-        val parsed = parseYouTubeUrl("https://metrolist.cc/watch?v=R93xV3v718s")
+        val parsed = parseYouTubeUrl("https://spotifly-web.vercel.app/watch?v=R93xV3v718s")
         assertEquals("R93xV3v718s", assertIs<YouTubeUrlParser.ParsedUrl.Video>(parsed).id)
     }
 
@@ -169,10 +169,10 @@ class YouTubeUrlParsingTest {
     @Test
     fun extractsListenTogetherRoomCodes() {
         assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("metrolist://party?r=listentogetherid"))
-        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("https://metrolist.cc/party?r=listentogetherid"))
+        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("https://spotifly-web.vercel.app/party?r=listentogetherid"))
         assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://party?r=ROOM1234"))
         assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://listen?code=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("https://metrolist.cc/listen?code=ROOM1234"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("https://spotifly-web.vercel.app/listen?code=ROOM1234"))
         assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://listen-together/ROOM1234"))
         assertTrue(isListenTogetherUrl("metrolist://party?r=listentogetherid"))
         assertNull(extractListenTogetherRoomCode("https://example.com/party?r=listentogetherid"))

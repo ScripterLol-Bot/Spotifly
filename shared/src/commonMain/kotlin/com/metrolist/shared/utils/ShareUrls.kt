@@ -26,9 +26,9 @@ object ShareUrls {
         usePartyParam: Boolean = true,
     ): String =
         if (usePartyParam) {
-            "https://metrolist.cc/party?r=$roomCode"
+            "https://spotifly-web.vercel.app/party?r=$roomCode"
         } else {
-            "https://metrolist.cc/listen?code=$roomCode"
+            "https://spotifly-web.vercel.app/listen?code=$roomCode"
         }
 
     fun playlist(playlistId: String): String = "$MUSIC_DOMAIN/playlist?list=${playlistId.removePrefix("VL")}"

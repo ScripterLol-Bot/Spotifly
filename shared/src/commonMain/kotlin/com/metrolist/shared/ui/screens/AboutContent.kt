@@ -32,9 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about
-import com.metrolist.shared.generated.resources.brand_discord
-import com.metrolist.shared.generated.resources.brand_github
-import com.metrolist.shared.generated.resources.brand_telegram
+import com.metrolist.shared.generated.resources.spotifly_website
+import com.metrolist.shared.generated.resources.spotifly_support
+import com.metrolist.shared.generated.resources.spotifly_privacy
 import com.metrolist.shared.generated.resources.credits_android_designer
 import com.metrolist.shared.generated.resources.credits_android_developer
 import com.metrolist.shared.generated.resources.credits_android_lead
@@ -82,9 +82,9 @@ fun rememberAboutScreenText(): AboutScreenText =
         lyricsUiServicesRole = sharedStringResource(Res.string.credits_lyrics_ui_services),
         androidDesignerRole = sharedStringResource(Res.string.credits_android_designer),
         wearOsDesignerRole = sharedStringResource(Res.string.credits_wearos_designer),
-        discord = sharedStringResource(Res.string.brand_discord),
-        telegram = sharedStringResource(Res.string.brand_telegram),
-        github = sharedStringResource(Res.string.brand_github),
+        website = sharedStringResource(Res.string.spotifly_website),
+        privacy = sharedStringResource(Res.string.spotifly_privacy),
+        support = sharedStringResource(Res.string.spotifly_support),
         license = sharedStringResource(Res.string.credits_license_name),
         licenseDescription = sharedStringResource(Res.string.credits_license_desc),
     )
@@ -227,9 +227,9 @@ object AboutContributors {
 }
 
 enum class AboutCommunityLinkKind {
-    DISCORD,
-    TELEGRAM,
-    REPOSITORY,
+    WEBSITE,
+    PRIVACY,
+    SUPPORT,
     LICENSE,
 }
 
@@ -240,13 +240,13 @@ data class AboutCommunityLink(
 
 val aboutCommunityLinks: List<AboutCommunityLink> =
     listOf(
-        AboutCommunityLink(AboutCommunityLinkKind.DISCORD, "https://discord.com/invite/zrdbeRG2Mt"),
-        AboutCommunityLink(AboutCommunityLinkKind.TELEGRAM, "https://t.me/metrolistapp"),
-        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/MetrolistGroup/Metrolist"),
+        AboutCommunityLink(AboutCommunityLinkKind.WEBSITE, "https://spotifly-web.vercel.app/"),
+        AboutCommunityLink(AboutCommunityLinkKind.PRIVACY, "https://spotifly-web.vercel.app/privacy"),
+        AboutCommunityLink(AboutCommunityLinkKind.SUPPORT, "https://spotifly-web.vercel.app/support"),
     )
 
 val aboutLicenseLink: AboutCommunityLink =
-    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/MetrolistGroup/Metrolist/blob/main/LICENSE")
+    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://spotifly-web.vercel.app/legal")
 
 data class AboutScreenText(
     val title: String,
@@ -265,9 +265,9 @@ data class AboutScreenText(
     val lyricsUiServicesRole: String,
     val androidDesignerRole: String,
     val wearOsDesignerRole: String,
-    val discord: String,
-    val telegram: String,
-    val github: String,
+    val website: String,
+    val privacy: String,
+    val support: String,
     val license: String,
     val licenseDescription: String,
 ) {
@@ -289,9 +289,9 @@ data class AboutScreenText(
 
     fun communityLabel(kind: AboutCommunityLinkKind): String =
         when (kind) {
-            AboutCommunityLinkKind.DISCORD -> discord
-            AboutCommunityLinkKind.TELEGRAM -> telegram
-            AboutCommunityLinkKind.REPOSITORY -> github
+            AboutCommunityLinkKind.WEBSITE -> website
+            AboutCommunityLinkKind.PRIVACY -> privacy
+            AboutCommunityLinkKind.SUPPORT -> support
             AboutCommunityLinkKind.LICENSE -> license
         }
 }
@@ -307,9 +307,9 @@ internal fun CommunitySection(
                 PlayerMenuAction(
                     icon =
                         when (link.kind) {
-                            AboutCommunityLinkKind.DISCORD -> MetrolistIconsBrand.Discord
-                            AboutCommunityLinkKind.TELEGRAM -> MetrolistIconsBrand.Telegram
-                            AboutCommunityLinkKind.REPOSITORY -> MetrolistIconsBrand.Github
+                            AboutCommunityLinkKind.WEBSITE -> MetrolistIcons.Outlined.Language
+                            AboutCommunityLinkKind.PRIVACY -> MetrolistIcons.Rounded.Lock
+                            AboutCommunityLinkKind.SUPPORT -> MetrolistIcons.Outlined.Info
                             AboutCommunityLinkKind.LICENSE -> MetrolistIcons.Outlined.Info
                         },
                     title = text.communityLabel(link.kind),

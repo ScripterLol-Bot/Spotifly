@@ -28,13 +28,13 @@ Spotifly is an independent fork of [Metrolist](https://github.com/MetrolistGroup
 
 ## Install on Android
 
-**Version 14.2.0 is a debug preview.** The source ZIP contains the project files. To install the app, [build the APK](#build-from-source) or use a trusted copy from the maintainer.
+Download the [signed APK](https://spotifly-web.vercel.app/Spotifly.apk) from [Spotifly](https://spotifly-web.vercel.app/). See the [installation guide](https://spotifly-web.vercel.app/guide), [privacy policy](https://spotifly-web.vercel.app/privacy) and [legal notices](https://spotifly-web.vercel.app/legal).
 
 1. Open the APK on your Android device, review the installer prompt and tap **Install**.
 2. Choose your language, lyrics provider and playback settings.
 3. Pick a song on Home or search for an artist. Tap the mini-player to open Now Playing.
 
-This build uses the application ID `app.spotifly.music.debug`. You can keep Metrolist installed alongside it. The two apps have separate libraries, sessions and downloads. To update in place, use an APK signed with the same key. Back up local playlists before uninstalling.
+The signed release uses `app.spotifly.music`. The [debug APK](https://spotifly-web.vercel.app/Spotifly-debug.apk) uses `app.spotifly.music.debug`. The two apps have separate libraries, sessions and downloads. To update in place, use an APK signed with the same key. Back up local playlists before uninstalling.
 
 ## Using the player
 
