@@ -138,6 +138,7 @@ internal fun SpotiflyTrackFeed(
                                 color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Line(names, secondary = true, modifier = Modifier.clickable { song.artists.firstOrNull()?.id?.let(artist) })
                         }
+                        TransitionButton()
                         save()
                     }
                     slider()

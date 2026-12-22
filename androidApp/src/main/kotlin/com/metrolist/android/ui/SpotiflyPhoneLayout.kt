@@ -29,6 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -41,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add
 import com.metrolist.shared.generated.resources.create_playlist
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.Screen
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,12 +96,13 @@ internal fun SpotiflyPhoneLayout(
                         PhoneAction(
                             icon, stringResource(label), if (active) ink else muted,
                             itemModifier(screen).selectable(active, role = Role.Tab) { onSelect(screen) },
+                            active,
                         )
                     }
                     if (Screen.Library in screens) {
                         val create = stringResource(Res.string.create_playlist)
                         PhoneAction(
-                            MetrolistIcons.Default.Add, stringResource(Res.string.add), muted,
+                            SpotiflyIcons.add, stringResource(Res.string.add), muted,
                             Modifier.clickable(onClickLabel = create, role = Role.Button) {
                                 request.value = true
                                 if (selected != Screen.Library) onSelect(Screen.Library)
@@ -112,13 +116,20 @@ internal fun SpotiflyPhoneLayout(
 }
 
 @Composable
-private fun RowScope.PhoneAction(icon: ImageVector, label: String, tint: Color, action: Modifier) {
+private fun RowScope.PhoneAction(icon: ImageVector, label: String, tint: Color, action: Modifier, active: Boolean = false) {
+    val ms = if (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()) 180 else 0
+    val emphasis = animateFloatAsState(if (active) 1f else 0f, tween(ms), label = "Selected tab")
+    val color = animateColorAsState(tint, tween(ms), label = "Tab color")
     Column(
         modifier = Modifier.weight(1f).then(action).heightIn(min = 62.dp).padding(top = 9.dp, bottom = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(25.dp), tint = tint)
-        Text(label, color = tint, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(25.dp).graphicsLayer {
+            scaleX = 1f + emphasis.value * .07f
+            scaleY = scaleX
+            translationY = -1.dp.toPx() * emphasis.value
+        }, tint = color.value)
+        Text(label, color = color.value, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

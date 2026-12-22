@@ -71,6 +71,22 @@ class HistoryViewModel internal constructor(
 
     fun loadHistory() = reload(syncRemote = true)
 
+    suspend fun refreshLocalHistory() {
+        loadJob?.join()
+        pageJob?.join()
+        val state = _uiState.value
+        if (state.isDeleting || state.isLoading) return
+        val count = maxOf(pageSize, state.entries.size)
+        try {
+            val rows = readPage(count, 0, state.query, state.sortMode, state.sortDirection)
+            if (state === _uiState.value) publish(rows, rows.size == count)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            _uiState.value = _uiState.value.copy(error = HistoryError.LOAD)
+        }
+    }
+
     private suspend fun page(
         state: HistoryUiState,
         offset: Int = 0,

@@ -790,13 +790,10 @@ interface SongDao {
     @Query(
         """
         SELECT song.*
-        FROM (SELECT *
-              FROM related_song_map
-              GROUP BY relatedSongId) map
-                 JOIN
-             song
-             ON song.id = map.relatedSongId
-        WHERE songId = :songId
+        FROM related_song_map AS map
+        JOIN song ON song.id = map.relatedSongId
+        WHERE map.songId = :songId
+        ORDER BY map.id
         """,
     )
     suspend fun relatedSongs(songId: String): List<Song>

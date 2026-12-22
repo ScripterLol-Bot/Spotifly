@@ -425,7 +425,7 @@ internal fun rememberWrappedReveal(
     motionEnabled: Boolean,
     delayMillis: Long = 0,
     stiffness: Float = Spring.StiffnessMediumLow,
-    damping: Float = 0.52f,
+    damping: Float = 0.84f,
     onLanded: (() -> Unit)? = null,
 ): Animatable<Float, AnimationVector1D> {
     var seen by rememberSaveable { mutableStateOf(false) }
@@ -452,12 +452,12 @@ internal fun Modifier.wrappedEntrance(
     motionEnabled: Boolean,
     order: Int = 0,
 ): Modifier {
-    val reveal = rememberWrappedReveal(visible, motionEnabled, order * 60L)
-    val distance = with(LocalDensity.current) { 48.dp.toPx() }
+    val reveal = rememberWrappedReveal(visible, motionEnabled, order.coerceAtMost(6) * 44L)
+    val distance = with(LocalDensity.current) { 20.dp.toPx() }
     return graphicsLayer {
         val v = reveal.value
         translationY = distance * (1f - v)
-        scaleX = 0.86f + v * 0.14f
+        scaleX = 0.96f + v * 0.04f
         scaleY = scaleX
         alpha = (v * 2.5f).coerceIn(0f, 1f)
     }

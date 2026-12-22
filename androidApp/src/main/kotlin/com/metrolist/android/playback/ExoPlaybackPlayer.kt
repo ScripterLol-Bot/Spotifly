@@ -1159,7 +1159,7 @@ class ExoPlaybackPlayer(
                     _playbackSpeed,
                 ) { playing, wantsPlayback, state, visible, speed ->
                     Triple(shouldSamplePlaybackProgress(playing, wantsPlayback, state), visible, speed)
-                }.combine(snapshotFlow { Settings.shared.crossfadeEnabled to Settings.shared.crossfadeDuration }) { playback, crossfade ->
+                }.combine(snapshotFlow { Settings.shared.crossfadeEnabled to Settings.shared.transitionSeconds }) { playback, crossfade ->
                     playback to crossfade
                 }.combine(sleepingForOffloadState) { state, sleeping ->
                     state to sleeping
@@ -1187,7 +1187,7 @@ class ExoPlaybackPlayer(
                                 durationMs = exo.duration,
                                 playbackSpeed = speed,
                                 crossfadeEnabled = crossfade.first,
-                                crossfadeDurationMs = (crossfade.second * 1_000f).toLong().coerceAtLeast(1_000L),
+                                crossfadeDurationMs = crossfade.second * 1_000L,
                                 urgentBackgroundCheck = urgentBackgroundCheck,
                             )
                         delay(pollIntervalMs.milliseconds)

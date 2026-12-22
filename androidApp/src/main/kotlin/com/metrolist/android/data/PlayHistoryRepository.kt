@@ -79,6 +79,11 @@ data class HistoryArtistStat(
     val thumbnailUrl: String?,
 )
 
+internal class LocalPlay {
+    var eventId: Long? = null
+    var elapsedMs = 0L
+}
+
 class PlayHistoryRepository(
     private val database: MusicDatabase,
     private val dao: DatabaseDao,
@@ -166,14 +171,28 @@ class PlayHistoryRepository(
             }
         }
 
-    suspend fun recordLocalPlay(
+    internal suspend fun recordLocalPlay(
         song: SongItem,
         playTimeMs: Long,
+        session: LocalPlay,
     ) = withContext(Dispatchers.IO) {
         if (song.id.isBlank()) return@withContext
+        val existing = session.eventId
+        if (existing != null) {
+            val previous = session.elapsedMs
+            if (playTimeMs > previous) {
+                database.withDatabaseTransaction {
+                    if (dao.extendLocalPlay(existing, song.id, previous, playTimeMs) == 1) {
+                        dao.incrementTotalPlayTime(song.id, playTimeMs - previous)
+                    }
+                }
+                session.elapsedMs = playTimeMs
+            }
+            return@withContext
+        }
         val playedAt = System.currentTimeMillis()
         val utcOffsetMinutes = localUtcOffsetMinutes(playedAt)
-        database.withDatabaseTransaction {
+        session.eventId = database.withDatabaseTransaction {
             dao.upsertHistorySong(song)
             dao.incrementTotalPlayTime(song.id, playTimeMs)
             dao.insert(
@@ -187,6 +206,7 @@ class PlayHistoryRepository(
                 ),
             )
         }
+        session.elapsedMs = playTimeMs
         Timber.tag(HISTORY_LOG_TAG).d(
             "local play recorded songId=%s playTimeMs=%d artists=%d",
             song.id,

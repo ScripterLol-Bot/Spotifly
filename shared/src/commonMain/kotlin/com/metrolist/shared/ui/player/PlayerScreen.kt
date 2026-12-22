@@ -1252,6 +1252,11 @@ fun PlayerScreen(
 
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     var roundCover by rememberSaveable { mutableStateOf(false) }
+    val coverCorner = animateFloatAsState(
+        targetValue = if (roundCover) 50f else 2f,
+        animationSpec = tween(if (com.metrolist.shared.ui.theme.rememberReducedMotion()) 0 else 300),
+        label = "Cover corners",
+    )
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
     val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
     val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
@@ -2064,7 +2069,7 @@ fun PlayerScreen(
                                     replacementArtworkReady = replacementArtworkReady, currentPositionFlow = viewModel.currentPosition,
                                     playbackTrackKey = viewModel::currentTrackKey, onPrevious = viewModel::previousTrackFromSwipe,
                                     onNext = viewModel::nextTrack,
-                                    modifier = size.clip(if (roundCover) CircleShape else RoundedCornerShape(7.dp))
+                                    modifier = size.clip(RoundedCornerShape(coverCorner.value.toInt()))
                                         .artworkSeekGestures(true, artworkSeekStepMs, { roundCover = !roundCover },
                                             stringResource(Res.string.change_cover_shape), Settings.shared.seekExtraSeconds, onArtworkSeek),
                                     overlay = { SeekFeedbackOverlay(feedback = seekFeedback, visible = seekFeedbackVisible) },

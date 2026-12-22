@@ -41,6 +41,9 @@ This build uses the application ID `app.spotifly.music.debug`. You can keep Metr
 | To do this | Where to go |
 | --- | --- |
 | Start listening | Choose a recommendation in Home or search for a song, album or artist. |
+| Play a personalized mix | Under **Your recent rotation**, tap **More like this** artwork or its green play button. It appears when there are related songs or matching artists. |
+| Blend tracks | Use the sliders icon beside the save button in Now Playing, or open **Transition** in playback settings. Turn it on and choose 1–10 seconds. Disable **Keep albums gapless** to blend adjacent tracks from the same album. |
+| See this year’s Wrapped | Open Wrapped from Statistics. The recap starts on January 1 of your device’s current year. The Home shortcut appears from December 3 until dismissed. |
 | Replay a recent song | Open **Home → All**. Once you have listening history, **Your recent rotation** shows up to six distinct tracks, newest first. Use the down arrow for up to twelve. Long-press a cover for track options. |
 | Switch cover shape | Tap the artwork once in Now Playing to switch between square and circular covers. Double-tap either side to seek. |
 | Connect a speaker | Tap the devices icon in the mini-player or Now Playing. Choose **Bluetooth devices** to pair headphones or a speaker in Android settings. On Android 14 and later, **Audio output** opens the system picker for available outputs. |
@@ -54,6 +57,8 @@ This build uses the application ID `app.spotifly.music.debug`. You can keep Metr
 The scrolling layout is available in the modern portrait audio player. Video, landscape, full-screen lyrics and other player styles use their own controls. Lyrics, timing and artist details depend on the available metadata.
 
 ## Build from source
+
+For IDE sync, use an Android Studio release that supports Android Gradle Plugin 9.5.3. The Gradle wrapper also works from a terminal independently of IDE sync.
 
 Open the directory containing `settings.gradle.kts` in Android Studio. Configure the Android SDK through Android Studio or set `ANDROID_HOME`. Allow the first build to download Gradle and dependencies.
 
@@ -94,6 +99,10 @@ Gradle writes the installable APK to `androidApp/build/outputs/apk/standard/debu
 The source retains upstream desktop and iOS modules. This preview targets Android. Internal package names still use `com.metrolist` for compatibility with the shared code.
 
 ## Troubleshooting
+
+**A mix is missing.** Check that listening history is enabled. The default minimum play time is five seconds. The app ranks related catalog tracks and familiar artists on your device, excludes recent plays and limits each lead artist to two songs. An empty result hides the section.
+
+**Songs don’t overlap.** Let a local playback queue advance naturally. Transition needs a prepared next track. Check the same-album setting, repeat-one mode and the stop-after-song timer. Remote playback uses the other device’s controls.
 
 **A saved track will not resume.** Try opening it again from Search. Check your network and any sign-in request from YouTube Music. During Android 15 emulator testing, some signed-out streams failed while another played and paused successfully.
 

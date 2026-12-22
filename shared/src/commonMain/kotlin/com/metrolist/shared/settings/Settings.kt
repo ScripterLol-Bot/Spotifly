@@ -549,6 +549,8 @@ class Settings(
     var carLightsVivid by preference(CarLightsVividKey, true)
     var crossfadeEnabled by preference(false)
     var crossfadeDuration by preference(10f)
+    val transitionSeconds: Int
+        get() = crossfadeDuration.toInt().coerceIn(1, 10)
     var crossfadeGapless by preference(true)
     var audioOffloadFailedBuild by preference(AudioOffloadFailedBuildKey, "")
     var sponsorBlockEnabled by preference(SponsorBlockEnabledKey, false)
@@ -673,7 +675,7 @@ class Settings(
     var hideRecentSearches by preference(HideRecentSearchesKey, false)
     var searchHistory by preference("")
     var recentPlayedSearchSongsJson by preference(RecentPlayedSearchSongsJsonKey, "")
-    var historyDuration by preference(30f)
+    var historyDuration by preference(5f)
     var historyPlaylistsEnabled by preference(HistoryPlaylistsEnabledKey, false)
     var ytmSync by preference(true)
     var queueYouTubeHistoryWhenOffline by preference(false)

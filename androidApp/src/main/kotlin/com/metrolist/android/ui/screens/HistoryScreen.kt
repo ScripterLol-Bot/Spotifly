@@ -17,6 +17,8 @@ import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.viewmodels.HistoryError
 import com.metrolist.android.viewmodels.HistoryViewModel
 import com.metrolist.shared.db.MusicDatabase
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.conflate
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.delete_failed
 import com.metrolist.shared.generated.resources.device_connect_unshareable_queue
@@ -55,6 +57,12 @@ fun HistoryScreen(
         Settings.shared.pauseListenHistory,
     ) { viewModel.loadHistory() }
     val uiState by viewModel.uiState.collectAsState()
+    val database = koinInject<MusicDatabase>()
+    LaunchedEffect(database, viewModel) {
+        database.invalidationTracker.createFlow("event").drop(1).conflate().collect {
+            viewModel.refreshLocalHistory()
+        }
+    }
     val playerConnection = LocalPlayerConnection.current ?: return
     var menuEntry by remember { mutableStateOf<HistoryEntryUi?>(null) }
     var editEntry by remember { mutableStateOf<HistoryEntryUi?>(null) }

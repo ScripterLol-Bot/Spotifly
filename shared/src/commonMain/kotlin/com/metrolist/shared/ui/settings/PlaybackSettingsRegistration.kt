@@ -275,13 +275,13 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 valueLabel =
                     pluralStringResource(
                         Res.plurals.seconds,
-                        settings.crossfadeDuration.roundToInt(),
-                        settings.crossfadeDuration.roundToInt(),
+                        settings.transitionSeconds,
+                        settings.transitionSeconds,
                     ),
-                value = settings.crossfadeDuration,
+                value = settings.transitionSeconds.toFloat(),
                 defaultValue = settings.defaultValue(settings::crossfadeDuration),
-                range = 1f..15f,
-                steps = 13,
+                range = 1f..10f,
+                steps = 8,
                 enabled = settings.crossfadeEnabled,
             ) {
                 settings.crossfadeDuration = it.roundToInt().toFloat()

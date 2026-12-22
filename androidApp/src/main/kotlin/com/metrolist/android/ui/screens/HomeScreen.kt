@@ -212,9 +212,15 @@ fun HomeScreen(
     val recent = remember(rotation, isHomeItemEnabled, showPersonal) {
         if (showPersonal) rotation.filter(isHomeItemEnabled) else emptyList()
     }
-    val suggestions = remember(uiState, recent, isHomeItemEnabled, showPersonal) {
+    val catalog = remember(uiState, showPersonal) {
+        if (showPersonal) uiState.loadedHomeSongs() else emptyList()
+    }
+    val mix = rememberSimilarMix(database, recent, catalog).filter(isHomeItemEnabled)
+    val suggestions = remember(catalog, recent, isHomeItemEnabled, mix, showPersonal) {
         if (!showPersonal) emptyList()
-        else uiState.loadedHomeSongs().filter(isHomeItemEnabled).filterNot { item -> recent.any { it.id == item.id } }.take(9)
+        else catalog.filter(isHomeItemEnabled).filterNot { item ->
+            recent.any { it.id == item.id } || mix.any { it.id == item.id }
+        }.take(9)
     }
     val tiles = recent.ifEmpty { suggestions.take(6) }
     val picks = if (recent.isEmpty()) suggestions.drop(6) else suggestions.take(3)
@@ -402,6 +408,13 @@ fun HomeScreen(
                         if (tiles.isNotEmpty()) {
                             item(key = "recent_rotation") {
                                 RecentRotation(tiles, recent.isEmpty(), currentSongId.value, onHomeItemClick, onItemLongClick)
+                            }
+                        }
+                        if (mix.isNotEmpty() && playerConnection != null) {
+                            item(key = "similar_mix") {
+                                SimilarMix(mix, currentSongId.value, { index, title ->
+                                    playerConnection.playQueue(mix, startIndex = index, queueTitle = title, finite = true)
+                                }, onItemLongClick)
                             }
                         }
                         if (performers.isNotEmpty()) {

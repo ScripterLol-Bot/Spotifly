@@ -1,6 +1,9 @@
 package com.metrolist.android.playback
 
 import android.os.SystemClock
+import com.metrolist.android.data.LocalPlay
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.model.SongItem
@@ -23,11 +26,14 @@ internal class AndroidListeningHistory(
     private val player: AndroidPlaybackPlayer,
     private val castState: StateFlow<CastState>,
     private val scope: CoroutineScope,
-    private val recordPlay: suspend (SongItem, Long) -> Unit,
+    private val recordPlay: suspend (SongItem, Long, LocalPlay) -> Unit,
     private val nowMs: () -> Long = SystemClock::elapsedRealtime,
     private val writerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private var pendingWrite: Job? = null
+    private var session = LocalPlay()
+    private var tailSession = LocalPlay()
+    private var queuedMs = 0L
     private var listeningSongId: String? = null
     private var lastListeningSong: SongItem? = null
     private var listeningClock = ListeningHistoryClock(nowMs)
@@ -50,6 +56,8 @@ internal class AndroidListeningHistory(
         enabled = value
         reportingEnabledState.value = value
         if (!value) {
+            session = LocalPlay()
+            queuedMs = 0L
             tailSong = null
             tailClock = null
             listeningSongId = null
@@ -67,6 +75,12 @@ internal class AndroidListeningHistory(
     }
 
     fun start() {
+        scope.launch {
+            while (isActive) {
+                delay(1000)
+                checkpoint()
+            }
+        }
         scope.launch {
             snapshotFlow { Settings.shared.pauseListenHistory }.collect(::onHistoryPausedChanged)
         }
@@ -88,6 +102,15 @@ internal class AndroidListeningHistory(
     }
 
     @Synchronized
+    private fun checkpoint() {
+        if (!enabled || !listeningIsPlaying || Settings.shared.pauseListenHistory) return
+        val elapsed = listeningClock.elapsedMs()
+        if (queuedMs == 0L || elapsed - queuedMs >= 30000L) {
+            recordIfQualified(lastListeningSong, elapsed, session)
+        }
+    }
+
+    @Synchronized
     internal fun onPlaybackState(
         song: SongItem?,
         playing: Boolean,
@@ -99,17 +122,21 @@ internal class AndroidListeningHistory(
             val tailPlayedMs = outgoing?.takeIf { tailSong == null }?.let { player.fadingOutPlayedSampler(it.id) }
             if (outgoing != null && tailPlayedMs != null) {
                 tailSong = outgoing
+                tailSession = session
                 tailClock = listeningClock.also { it.followPlayed(tailPlayedMs) }
                 listeningClock = ListeningHistoryClock(nowMs)
                 listeningIsPlaying = false
             } else {
                 finishSession()
             }
+            session = LocalPlay()
+            queuedMs = 0L
             lastListeningSong = song
             listeningSongId = song?.id
         }
         listeningIsPlaying = playing
         listeningClock.update(playing, Settings.shared.pauseListenHistory)
+        if (!playing) recordIfQualified(lastListeningSong, listeningClock.elapsedMs(), session)
     }
 
     @Synchronized
@@ -128,7 +155,7 @@ internal class AndroidListeningHistory(
         val playTime = tailClock?.elapsedMs() ?: 0L
         tailSong = null
         tailClock = null
-        recordIfQualified(song, playTime)
+        recordIfQualified(song, playTime, tailSession)
     }
 
     private fun finishSession() {
@@ -138,19 +165,25 @@ internal class AndroidListeningHistory(
         listeningSongId = null
         listeningClock.reset()
         listeningIsPlaying = false
-        recordIfQualified(song, playTime)
+        recordIfQualified(song, playTime, session)
     }
 
     private fun recordIfQualified(
         song: SongItem?,
         playTime: Long,
+        play: LocalPlay,
     ) {
-        if (song != null && enabled && !Settings.shared.pauseListenHistory && playTime >= Settings.shared.historyDuration * 1000L) {
+        if (song != null && enabled && !Settings.shared.pauseListenHistory &&
+            (playTime >= Settings.shared.historyDuration * 1000L || (play === session && queuedMs > 0L))) {
+            if (play === session) {
+                if (playTime <= queuedMs) return
+                queuedMs = playTime
+            }
             val previousWrite = pendingWrite
             pendingWrite =
                 writerScope.launch {
                     previousWrite?.join()
-                    recordLocalPlayIfQualified(song, playTime)
+                    recordLocalPlayIfQualified(song, playTime, play)
                 }
         }
     }
@@ -167,11 +200,12 @@ internal class AndroidListeningHistory(
     private suspend fun recordLocalPlayIfQualified(
         song: SongItem,
         playTimeMs: Long,
+        play: LocalPlay,
     ) {
         Logger.i(REPORTING_TAG, "local-history attempt")
         try {
             withContext(Dispatchers.IO) {
-                recordPlay(song, playTimeMs)
+                recordPlay(song, playTimeMs, play)
             }
             Logger.i(REPORTING_TAG, "local-history outcome=success")
         } catch (error: CancellationException) {

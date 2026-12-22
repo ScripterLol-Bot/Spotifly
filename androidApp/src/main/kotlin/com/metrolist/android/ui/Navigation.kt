@@ -82,11 +82,11 @@ val Screen.labelRes: StringResource?
 val Screen.icon: ImageVector?
     get() =
         when (this) {
-            Screen.Home -> MetrolistIcons.Outlined.Home
-            Screen.Library -> MetrolistIcons.Outlined.LibraryMusic
-            Screen.Search -> MetrolistIcons.Outlined.Search
+            Screen.Home -> SpotiflyIcons.home
+            Screen.Library -> SpotiflyIcons.library
+            Screen.Search -> SpotiflyIcons.search
             Screen.Settings -> MetrolistIcons.Outlined.Settings
-            Screen.History -> MetrolistIcons.Outlined.History
+            Screen.History -> SpotiflyIcons.history
             Screen.Statistics -> MetrolistIcons.Outlined.SsidChart
             Screen.ListenTogether -> MetrolistIcons.Outlined.Group
             else -> null
@@ -95,12 +95,12 @@ val Screen.icon: ImageVector?
 val Screen.iconFilled: ImageVector?
     get() =
         when (this) {
-            Screen.Home -> MetrolistIcons.Filled.Home
-            Screen.Library -> MetrolistIcons.Filled.LibraryMusic
-            Screen.Search -> MetrolistIcons.Filled.Search
+            Screen.Home -> SpotiflyIcons.homeActive
+            Screen.Library -> SpotiflyIcons.libraryActive
+            Screen.Search -> SpotiflyIcons.searchActive
             Screen.EasterEgg -> MetrolistIcons.Filled.QuestionMark
             Screen.Settings -> MetrolistIcons.Filled.Settings
-            Screen.History -> MetrolistIcons.Filled.History
+            Screen.History -> SpotiflyIcons.historyActive
             Screen.Statistics -> MetrolistIcons.Filled.SsidChart
             Screen.ListenTogether -> MetrolistIcons.Outlined.Group
             else -> null

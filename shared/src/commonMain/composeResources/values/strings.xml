@@ -496,7 +496,7 @@
     <string name="settings_playback">Playback</string>
     <string name="settings_player_audio_description">Audio, transitions, queue</string>
     <string name="settings_sound">Sound</string>
-    <string name="track_transition_fade_desc">Fade smoothly between the current and next track</string>
+    <string name="track_transition_fade_desc">Blend the end of a song with the start of the next one on this device.</string>
     <string name="settings_content_title">Content</string>
     <string name="settings_content_description">Language, feed, discovery</string>
     <string name="settings_lyrics_description">Lyric fetching and translation</string>
@@ -1694,10 +1694,13 @@
     <string name="keep_screen_on">Keep screen on</string>
     <string name="keep_screen_on_both">%1$s + %2$s</string>
     <string name="beta_tag">[BETA]</string>
-    <string name="crossfade">Crossfade</string>
-    <string name="crossfade_duration">Crossfade duration</string>
-    <string name="crossfade_gapless">Disable for gapless albums</string>
-    <string name="crossfade_gapless_desc">Don\u0027t crossfade if the album is gapless</string>
+    <string name="crossfade">Transition</string>
+    <string name="crossfade_duration">Overlap</string>
+    <string name="crossfade_gapless">Keep albums gapless</string>
+    <string name="crossfade_gapless_desc">Skip transitions between tracks on the same album.</string>
+    <string name="spotifly_similar_mix">More like this</string>
+    <string name="spotifly_mix_caption">Based on your recent rotation</string>
+    <string name="spotifly_play_mix">Play mix</string>
 
     <string name="lyrics_show_translations">Translations</string>
     <string name="lyrics_romanize_title">Romanization</string>

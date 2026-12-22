@@ -174,6 +174,9 @@ interface HistoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(event: Event): Long
 
+    @Query("UPDATE event SET playTime = :elapsed WHERE id = :id AND songId = :songId AND playTime = :previous")
+    suspend fun extendLocalPlay(id: Long, songId: String, previous: Long, elapsed: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(snapshot: HistorySnapshot)
 

@@ -210,7 +210,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
@@ -326,12 +325,8 @@ fun WrappedScreen(
     showBackButton: Boolean = false,
     onHomeCardRetired: (message: String) -> Unit = {},
 ) {
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-    val range =
-        remember(today) {
-            val end = if (today.dayOfYear == 1) today.minus(1, DateTimeUnit.DAY) else today
-            StatisticsDateRange(LocalDate(end.year, 1, 1), end)
-        }
+    val today = wrappedToday()
+    val range = remember(today) { StatisticsDateRange(LocalDate(today.year, 1, 1), today) }
     val lastFmUser =
         Settings.shared.lastFmUsername.takeIf {
             it.isNotBlank() && Settings.shared.lastFmSession.isNotBlank() &&
@@ -894,6 +889,12 @@ private fun WrappedReport(
                             motionEnabled,
                             Modifier
                                 .fillMaxWidth()
+                                .graphicsLayer {
+                                    val distance = if (motionEnabled) abs(page - pager.currentPage - pager.currentPageOffsetFraction).coerceIn(0f, 1f) else 0f
+                                    scaleX = 1f - distance * 0.055f
+                                    scaleY = scaleX
+                                    alpha = 1f - distance * 0.38f
+                                }
                                 .verticalScroll(scroll)
                                 .heightIn(min = maxHeight)
                                 .padding(start = 24.dp, top = topInset + 72.dp, end = 24.dp, bottom = bottomInset + 32.dp),
@@ -1017,14 +1018,14 @@ private fun WrappedChapterRail(
                         contentDescription = label
                         selected = index == current
                     }.drawBehind {
-                        val height = 5.dp.toPx()
+                        val height = (if (index == current) 5.dp else 3.dp).toPx()
                         val top = (size.height - height) / 2f
                         val radius = CornerRadius(height / 2f)
                         drawRoundRect(ink.copy(alpha = 0.28f), Offset(0f, top), Size(size.width, height), radius)
                         val fill =
                             when {
                                 index < current -> 1f
-                                index == current -> progress().coerceIn(0f, 1f)
+                                index == current -> progress().coerceIn(0.12f, 1f)
                                 else -> 0f
                             }
                         val start = if (layoutDirection == LayoutDirection.Rtl) size.width * (1f - fill) else 0f
