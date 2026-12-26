@@ -42,7 +42,7 @@ The signed release uses `app.spotifly.music`. The [debug APK](https://spotifly-w
 | --- | --- |
 | Start listening | Choose a recommendation in Home or search for a song, album or artist. |
 | Play a personalized mix | Under **Your recent rotation**, tap **More like this** artwork or its green play button. It appears when there are related songs or matching artists. |
-| Blend tracks | Use the sliders icon beside the save button in Now Playing, or open **Transition** in playback settings. Turn it on and choose 1–10 seconds. Disable **Keep albums gapless** to blend adjacent tracks from the same album. |
+| Blend tracks | Open **Settings → Player and audio → Transition**. Turn it on and choose 1–10 seconds. Disable **Keep albums gapless** to blend adjacent tracks from the same album. |
 | See this year’s Wrapped | Open Wrapped from Statistics. The recap starts on January 1 of your device’s current year. The Home shortcut appears from December 3 until dismissed. |
 | Replay a recent song | Open **Home → All**. Once you have listening history, **Your recent rotation** shows up to six distinct tracks, newest first. Use the down arrow for up to twelve. Long-press a cover for track options. |
 | Switch cover shape | Tap the artwork once in Now Playing to switch between square and circular covers. Double-tap either side to seek. |

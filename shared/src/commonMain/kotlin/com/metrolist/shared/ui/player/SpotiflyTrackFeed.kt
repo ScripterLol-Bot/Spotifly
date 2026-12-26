@@ -1,5 +1,17 @@
 package com.metrolist.shared.ui.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -38,7 +50,8 @@ private val gray = Color(0xFFBDBDBD)
 
 @Composable
 private fun Control(icon: ImageVector, label: String, color: Color = Color.White, action: () -> Unit) {
-    IconButton(onClick = action) { Icon(icon, label, Modifier.size(25.dp), tint = color) }
+    val tint by animateColorAsState(color, tween(180))
+    IconButton(onClick = action) { Icon(icon, label, Modifier.size(25.dp), tint = tint) }
 }
 
 @Composable
@@ -55,7 +68,7 @@ private fun FeedRow(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 private fun Section(title: String, background: Color = panel, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(background).padding(16.dp),
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(background).animateContentSize(tween(250)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Line(title, bold = true)
         content()
@@ -85,7 +98,7 @@ internal fun SpotiflyTrackFeed(
     val names = song.artists.joinToString { it.name }
     val scroll = rememberScrollState()
     LaunchedEffect(song.id) { scroll.scrollTo(0) }
-    val tint = lerp(paper, state.gradientColors.firstOrNull() ?: state.dominantColor, 0.38f).copy(alpha = 1f)
+    val tint by animateColorAsState(lerp(paper, state.gradientColors.firstOrNull() ?: state.dominantColor, 0.38f).copy(alpha = 1f), tween(450))
     val position = model.currentPosition.collectWhilePlayerActive(LocalPlayerContentActive.current)
     val lines = state.lyrics
     val index by remember(lines, state.lyricsOffsetMs, position) {
@@ -93,7 +106,11 @@ internal fun SpotiflyTrackFeed(
             LyricsUtils.findCurrentLineIndex(lines, LyricsUtils.lyricsPositionForOffset(position.value, state.lyricsOffsetMs)).coerceAtLeast(0)
         }
     }
-    val preview = remember(lines, index) { lines.drop(index).asSequence().map { it.text }.filter { it.isNotBlank() }.take(3).toList() }
+    val preview = remember(lines) { lines.mapIndexedNotNull { i, line -> line.text.takeIf { it.isNotBlank() }?.let { i to it } } }
+    val activeLine = remember(preview, index) {
+        val match = preview.binarySearchBy(index) { it.first }
+        if (match >= 0) match else (-match - 1).coerceAtMost(preview.lastIndex).coerceAtLeast(0)
+    }
     val lyrics = { model.setLyricsVisible(true) }
     val save = @Composable {
         IconButton(onClick = { model.toggleLike() }) {
@@ -129,8 +146,17 @@ internal fun SpotiflyTrackFeed(
                 cover(Modifier.size(artWidth))
                 Column(Modifier.padding(horizontal = 10.dp)) {
                     if (Settings.shared.showLyricsOnPlayer && preview.isNotEmpty()) {
-                        Text(preview.first(), Modifier.fillMaxWidth().clickable(onClick = lyrics).padding(vertical = 18.dp),
-                            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        AnimatedContent(
+                            targetState = preview[activeLine].second,
+                            modifier = Modifier.fillMaxWidth().clickable(onClick = lyrics).padding(vertical = 18.dp),
+                            transitionSpec = {
+                                (slideInVertically { it / 2 } + fadeIn(tween(220))) togetherWith
+                                    (slideOutVertically { -it / 2 } + fadeOut(tween(140)))
+                            },
+                        ) { line ->
+                            Text(line, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     } else Spacer(Modifier.height(22.dp))
                     FeedRow {
                         Column(Modifier.weight(1f)) {
@@ -138,7 +164,6 @@ internal fun SpotiflyTrackFeed(
                                 color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Line(names, secondary = true, modifier = Modifier.clickable { song.artists.firstOrNull()?.id?.let(artist) })
                         }
-                        TransitionButton()
                         save()
                     }
                     slider()
@@ -148,7 +173,9 @@ internal fun SpotiflyTrackFeed(
                     Control(Icons.Rounded.SkipPrevious, "Previous") { model.previous() }
                     IconButton(onClick = { model.togglePlayPause() }, modifier = Modifier.size(62.dp).background(Color.White, CircleShape)) {
                         if (loading) CircularProgressIndicator(Modifier.size(26.dp), color = paper, strokeWidth = 3.dp)
-                        else Icon(play, playLabel, Modifier.size(37.dp), tint = paper)
+                        else AnimatedContent(playing, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(90)) }) { active ->
+                            Icon(if (active) Icons.Filled.Pause else Icons.Filled.PlayArrow, playLabel, Modifier.size(37.dp), tint = paper)
+                        }
                     }
                     Control(Icons.Rounded.SkipNext, "Next") { model.next() }
                     Control(Icons.Filled.Bedtime, "Sleep timer", if (timer) green else Color.White, sleep)
@@ -167,9 +194,28 @@ internal fun SpotiflyTrackFeed(
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Section("Lyrics preview", lerp(tint, state.dominantColor, .13f)) {
                     if (preview.isEmpty()) Line(if (state.isLyricsLoading) "Loading lyrics…" else "Find lyrics for this track")
-                    preview.forEachIndexed { i, line ->
-                        Text(line, color = Color.White.copy(alpha = if (i == 0) 1f else .73f),
-                            fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    else key(song.id, preview) {
+                        val list = rememberLazyListState(initialFirstVisibleItemIndex = activeLine)
+                        LaunchedEffect(activeLine) {
+                            if (kotlin.math.abs(list.firstVisibleItemIndex - activeLine) > 5) {
+                                list.scrollToItem(activeLine)
+                            } else {
+                                list.animateScrollToItem(activeLine)
+                            }
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().height(212.dp),
+                            state = list,
+                            userScrollEnabled = false,
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            contentPadding = PaddingValues(bottom = 190.dp),
+                        ) {
+                            items(preview.size, key = { preview[it].first }) { i ->
+                                val ink by animateColorAsState(Color.White.copy(alpha = if (i == activeLine) 1f else .65f), tween(260))
+                                Text(preview[i].second, color = ink, fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp, lineHeight = 28.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
                     Button(onClick = lyrics, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
                         Text("Show lyrics", fontWeight = FontWeight.Bold)
@@ -208,7 +254,11 @@ internal fun SpotiflyTrackFeed(
                 }
             }
         }
-        if (pinned) {
+        AnimatedVisibility(
+            visible = pinned,
+            enter = slideInVertically(tween(240)) { -it } + fadeIn(tween(180)),
+            exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(130)),
+        ) {
             Column(Modifier.fillMaxWidth().background(lerp(paper, tint, .5f))) {
                 FeedRow {
                     Column(Modifier.weight(1f).clickable { scope.launch { scroll.animateScrollTo(0) } }.padding(14.dp)) {

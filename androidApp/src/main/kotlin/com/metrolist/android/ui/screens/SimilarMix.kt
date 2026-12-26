@@ -31,7 +31,6 @@ import com.metrolist.shared.settings.HiddenHomeItems
 import com.metrolist.shared.settings.HomeContentFilter
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.player.TransitionButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -113,7 +112,6 @@ internal fun SimilarMix(
                 Text(stringResource(Res.string.spotifly_mix_caption), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
-            TransitionButton(onPlayer = false)
             IconButton(onClick = { play(0, title) }) {
                 Box(Modifier.size(40.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(MetrolistIcons.Filled.PlayArrow, stringResource(Res.string.spotifly_play_mix), tint = colors.onPrimary)

@@ -416,7 +416,8 @@ class ExoPlaybackPlayer(
     private var sharedAudioSessionId = Util.generateAudioSessionId(this.context)
     private var exo = createPlayer()
     private val _playbackState = MutableStateFlow(exo.playbackState)
-    private val tempoPitchLock = Any()
+    private var tempoUpdate: Job? = null
+    private var tempoReleased = false
     private val eventLogger = EventLogger(MUSIC_VIDEO_TAG)
     private val forwardedPlayerListeners = linkedSetOf<Player.Listener>()
     private var preferredAudioDevice: AudioDeviceInfo? = null
@@ -1420,53 +1421,55 @@ class ExoPlaybackPlayer(
 
     override fun playbackSpeed() = _playbackSpeed.value
 
-    private fun currentTempoPitch(): PlaybackParameters {
-        synchronized(tempoPitchLock) {
-            return PlaybackParameters(_playbackSpeed.value, _playbackPitch.value)
+    private fun currentTempoPitch() = PlaybackParameters(_playbackSpeed.value, _playbackPitch.value)
+
+    private fun applyTempoPitch(speed: Float? = null, pitch: Float? = null) {
+        scope.launch {
+            if (tempoReleased) return@launch
+            val newSpeed = if (speed == null) _playbackSpeed.value else normalizePlaybackTempo(speed) ?: return@launch
+            val newPitch = if (pitch == null) _playbackPitch.value else normalizePlaybackTempo(pitch) ?: return@launch
+            if (_playbackSpeed.value == newSpeed && _playbackPitch.value == newPitch) return@launch
+            _playbackSpeed.value = newSpeed
+            _playbackPitch.value = newPitch
+            tempoUpdate?.cancel()
+            tempoUpdate = scope.launch update@{
+                delay(100)
+                val parameters = currentTempoPitch()
+                val active = exo
+                val instance = currentInstance
+                if (active.playbackParameters != parameters) setPlaybackParameters(active, parameters)
+                nextPlayer?.let { if (it.playbackParameters != parameters) setPlaybackParameters(it, parameters) }
+                fadingOut?.player?.let { if (it.playbackParameters != parameters) it.playbackParameters = parameters }
+                if (instance <= 0 || controllerClock != null || isCasting()) return@update
+                delay(400)
+                if (!canMonitorTempo(active, instance)) return@update
+                val start = active.currentPosition
+                delay(3000)
+                if (canMonitorTempo(active, instance) && active.currentPosition == start) {
+                    reportPlaybackFailure(
+                        PlaybackException(
+                            "Buffered playback stalled after a tempo change",
+                            PlaybackProgressTimeoutException(),
+                            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
+                        ),
+                    )
+                }
+            }
         }
     }
 
-    private fun applyTempoPitch(
-        speed: Float,
-        pitch: Float,
-    ) {
-        val normalizedSpeed = normalizePlaybackTempo(speed) ?: return
-        val normalizedPitch = normalizePlaybackTempo(pitch) ?: return
-        val parameters: PlaybackParameters
-        synchronized(tempoPitchLock) {
-            if (_playbackSpeed.value == normalizedSpeed && _playbackPitch.value == normalizedPitch) return
-            _playbackSpeed.value = normalizedSpeed
-            _playbackPitch.value = normalizedPitch
-            parameters = PlaybackParameters(normalizedSpeed, normalizedPitch)
-            setPlaybackParameters(exo, parameters)
-            nextPlayer?.let { setPlaybackParameters(it, parameters) }
-            fadingOut?.player?.playbackParameters = parameters
-        }
-    }
+    private fun canMonitorTempo(player: ExoPlayer, instance: Long): Boolean =
+        !tempoReleased && player === exo && currentInstance == instance && currentResource != null &&
+            controllerClock == null && !isCasting() && !isVideoTransitionPending() &&
+            !playbackTransitions.pending.value && !nextStarted && fadingOut == null &&
+            audioOutputEnabled && player.playWhenReady && player.playerError == null &&
+            player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+            (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) &&
+            player.totalBufferedDuration >= 1500L
 
-    override fun setPlaybackSpeed(speed: Float) {
-        val normalizedSpeed = normalizePlaybackTempo(speed) ?: return
-        synchronized(tempoPitchLock) {
-            if (_playbackSpeed.value == normalizedSpeed) return
-            _playbackSpeed.value = normalizedSpeed
-            val parameters = PlaybackParameters(normalizedSpeed, _playbackPitch.value)
-            setPlaybackParameters(exo, parameters)
-            nextPlayer?.let { setPlaybackParameters(it, parameters) }
-            fadingOut?.player?.playbackParameters = parameters
-        }
-    }
+    override fun setPlaybackSpeed(speed: Float) = applyTempoPitch(speed = speed)
 
-    override fun setPlaybackPitch(pitch: Float) {
-        val normalizedPitch = normalizePlaybackTempo(pitch) ?: return
-        synchronized(tempoPitchLock) {
-            if (_playbackPitch.value == normalizedPitch) return
-            _playbackPitch.value = normalizedPitch
-            val parameters = PlaybackParameters(_playbackSpeed.value, normalizedPitch)
-            setPlaybackParameters(exo, parameters)
-            nextPlayer?.let { setPlaybackParameters(it, parameters) }
-            fadingOut?.player?.playbackParameters = parameters
-        }
-    }
+    override fun setPlaybackPitch(pitch: Float) = applyTempoPitch(pitch = pitch)
 
     override fun setTempoPitch(
         speed: Float,
@@ -1744,6 +1747,8 @@ class ExoPlaybackPlayer(
             }
 
     override fun release() {
+        tempoReleased = true
+        tempoUpdate?.cancel()
         a2dpMonitor.close()
         requestCounter++
         playbackTransitions.clear()
@@ -3863,7 +3868,16 @@ class ExoPlaybackPlayer(
             resource = currentResource,
             player = exo,
         )
-        emitPlaybackFailure(failure)
+        val resetTempo =
+            activeOutputFailure && (_playbackSpeed.value != 1f || _playbackPitch.value != 1f) &&
+                isOffloadOutputFailure(error, false) && controllerClock == null && !isCasting() &&
+                !nextStarted && fadingOut == null && !isVideoTransitionPending() && currentResource != null
+        if (resetTempo) {
+            Settings.shared.playbackSpeed = 1f
+            Settings.shared.playbackPitch = 1f
+            applyTempoPitch(1f, 1f)
+        }
+        emitPlaybackFailure(failure, freshAudioSession = resetTempo)
     }
 
     private fun maybeRecoverAudioOutput(

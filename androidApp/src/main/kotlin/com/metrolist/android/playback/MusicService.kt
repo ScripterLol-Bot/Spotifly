@@ -1968,12 +1968,12 @@ class MusicService :
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    PlaybackEventLog.warn(PlaybackEventKind.RECOVERY, "Android Bluetooth output replacement failed.", error = error)
+                    PlaybackEventLog.warn(PlaybackEventKind.RECOVERY, "Android audio output replacement failed.", error = error)
                     false
                 }
             PlaybackEventLog.info(
                 PlaybackEventKind.RECOVERY,
-                "Android Bluetooth output replacement finished.",
+                "Android audio output replacement finished.",
                 videoId = videoId,
                 details =
                     mapOf(
@@ -1983,7 +1983,9 @@ class MusicService :
                         "playbackPositionMs" to player.getRealtimePositionMs().toString(),
                     ),
             )
-            return
+            if (recovered || failure.stage != "audio_stream" || player.currentPlaybackInstanceId != failedPlaybackInstanceId ||
+                player.latestQueuePlaybackRequestId != queueRequestId || player.currentPlaybackResource.value !== resource
+            ) return
         }
         if (isCorruptCachedAudioFailure(player.currentPlaybackResource.value, failure.cause)) {
             val removed = audioCacheManager.removeCorruptCache(videoId)
