@@ -2,6 +2,10 @@
 
 package com.metrolist.android.ui.screens.settings
 
+import com.metrolist.android.spotifyimport.SpotifyTransferDialog
+import com.metrolist.android.spotifyimport.readSpotifyExport
+import com.metrolist.shared.db.HistorySyncOutcome
+import com.metrolist.shared.db.refreshYouTubeHistory
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentResolver
@@ -694,6 +698,77 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                     }.getOrThrow()
             },
         )
+    }
+
+    var showTransfer by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    fun reviewSpotify(link: String? = null, file: Uri? = null) {
+        showTransfer = false
+        returnToImportInput = { showTransfer = true }
+        reportPreparationStartFailure(
+            AndroidPlaylistImportTransfer.prepareForeground(
+                context = context,
+                playlistTitle = spotifySource,
+                source = spotifySource,
+                type = PlaylistImportPreparationType.SPOTIFY_TRACKS,
+            ) { update ->
+                withContext(Dispatchers.IO) {
+                    if (file != null) {
+                        val export = context.contentResolver.openInputStream(file)?.use(::readSpotifyExport)
+                            ?: error("Unable to open the playlist file.")
+                        if (export.playlists.sumOf { it.tracks.size } > PlaylistImportManager.MAX_PLAYLIST_TRACKS) {
+                            throw ImportException(ImportErrorKey.TooManyTracks)
+                        }
+                        export
+                    } else {
+                        val url = requireNotNull(link)
+                        val data = playlistImportManager.prepareFromInput(url) { loaded, total ->
+                            update(ImportProgressState.LoadingTracks(spotifySource, loaded, total))
+                        }.getOrThrow()
+                        val tracks = data.tracks.map { SpotifyImportManager.ImportTrack(it.title, it.artist, it.album, it.durationSeconds) }
+                        if (tracks.isEmpty()) error("No tracks found. Try a public playlist or a JSON file.")
+                        SpotifyImportManager.LoadedPlaylists(
+                            listOf(SpotifyImportManager.LoadedPlaylist(url, data.title, data.coverUrl, tracks, false)),
+                            0,
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    val chooseExport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && controlsEnabled) reviewSpotify(file = uri)
+    }
+    if (showTransfer) {
+        SpotifyTransferDialog(
+            onLink = { reviewSpotify(link = it) },
+            onFile = { chooseExport.launchSafely(context, arrayOf("application/json", "text/plain", "application/octet-stream")) },
+            close = { showTransfer = false },
+        )
+    }
+
+    fun historyAction(failure: String, action: suspend () -> String) {
+        if (!controlsEnabled) return
+        isBusy = true
+        scope.launch {
+            try {
+                val message = withContext(Dispatchers.IO) { action() }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                Toast.makeText(context, failure, Toast.LENGTH_LONG).show()
+            } finally {
+                isBusy = false
+            }
+        }
+    }
+
+    val saveHistory = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) historyAction("Could not save history. Check the destination and free space.") {
+            val count = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { database.writeListeningHistory(it) }
+            "Saved $count listening records"
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -1477,7 +1552,10 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 onPlaylistSelected = { previewSelectedUri = it },
                 onBack = {
                     showSpotifyPreviewSheet = false
-                    AndroidPlaylistImportTransfer.restorePreviousPreparation()
+                    if (!AndroidPlaylistImportTransfer.restorePreviousPreparation()) {
+                        clearRetainedPreparationResult()
+                        showTransfer = true
+                    }
                 },
                 onContinue = continueImport@{
                     showSpotifyPreviewSheet = false
@@ -1863,35 +1941,43 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         title = stringResource(Res.string.backup_restore_title),
         onNavigateBack = onNavigateBack,
     ) {
-        val frequency = AutoBackupFrequency.fromSetting(appSettings.autoBackupFrequency)
-        SettingsSubScreenGroup(
-            title = stringResource(Res.string.automatic_backup),
-            description = stringResource(Res.string.automatic_backup_location),
-            items =
-                listOf(
+        if (!isRestoring) {
+            val plays by remember(database) { database.dao().eventCount() }.collectAsState(initial = 0)
+            val syncEnabled = GlobalYouTubeRepository.instance.isHistorySyncEnabled()
+            SettingsSubScreenGroup(
+                title = "Your music",
+                description = "Listening records on this device - $plays",
+                items = listOf(
                     SettingsSubScreenItem(
-                        title = stringResource(Res.string.automatic_backup),
-                        description = stringResource(Res.string.automatic_backup_description),
-                        checked = appSettings.autoBackupEnabled,
-                        onClick = { appSettings.autoBackupEnabled = !appSettings.autoBackupEnabled },
+                        title = "Import a Spotify playlist",
+                        description = "Paste a public link or choose a playlist JSON file",
+                        enabled = controlsEnabled,
+                        onClick = { showTransfer = true },
                     ),
-                    listChooserSettingsItem(
-                        title = stringResource(Res.string.automatic_backup_frequency),
-                        options = AutoBackupFrequency.entries,
-                        selectedOption = frequency,
-                        optionToString = { selectedFrequency ->
-                            stringResource(
-                                when (selectedFrequency) {
-                                    AutoBackupFrequency.DAILY -> Res.string.automatic_backup_daily
-                                    AutoBackupFrequency.WEEKLY -> Res.string.automatic_backup_weekly
-                                    AutoBackupFrequency.MONTHLY -> Res.string.automatic_backup_monthly
-                                },
-                            )
+                    SettingsSubScreenItem(
+                        title = "Save listening history",
+                        description = "Readable JSON for your records. To restore later, download a full ZIP below.",
+                        enabled = controlsEnabled && plays > 0,
+                        onClick = { saveHistory.launchSafely(context, "Spotifly-history.json") },
+                    ),
+                    SettingsSubScreenItem(
+                        title = "Sync history now",
+                        description = if (syncEnabled) "Check YouTube Music for recent plays" else "Sign in to YouTube Music, enable sync and resume listening history",
+                        enabled = controlsEnabled && syncEnabled,
+                        onClick = {
+                            historyAction("History sync failed. Try again later.") {
+                                when (database.refreshYouTubeHistory()) {
+                                    HistorySyncOutcome.UPDATED -> "Listening history updated"
+                                    HistorySyncOutcome.UNCHANGED -> "No new listening records"
+                                    HistorySyncOutcome.SKIPPED -> "Sync runs at most every five minutes. Try again later or check your account."
+                                    HistorySyncOutcome.FAILED -> "Could not sync YouTube Music history"
+                                }
+                            }
                         },
-                        enabled = appSettings.autoBackupEnabled,
-                    ) { selectedFrequency -> appSettings.autoBackupFrequency = selectedFrequency.name },
+                    ),
                 ),
-        )
+            )
+        }
         if (isBusy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
         SettingsSubScreenGroup(
             title = stringResource(Res.string.backup_restore_title),
@@ -1984,6 +2070,35 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                             )
                         },
                     ),
+                ),
+        )
+        val frequency = AutoBackupFrequency.fromSetting(appSettings.autoBackupFrequency)
+        SettingsSubScreenGroup(
+            title = stringResource(Res.string.automatic_backup),
+            description = stringResource(Res.string.automatic_backup_location),
+            items =
+                listOf(
+                    SettingsSubScreenItem(
+                        title = stringResource(Res.string.automatic_backup),
+                        description = stringResource(Res.string.automatic_backup_description),
+                        checked = appSettings.autoBackupEnabled,
+                        onClick = { appSettings.autoBackupEnabled = !appSettings.autoBackupEnabled },
+                    ),
+                    listChooserSettingsItem(
+                        title = stringResource(Res.string.automatic_backup_frequency),
+                        options = AutoBackupFrequency.entries,
+                        selectedOption = frequency,
+                        optionToString = { selectedFrequency ->
+                            stringResource(
+                                when (selectedFrequency) {
+                                    AutoBackupFrequency.DAILY -> Res.string.automatic_backup_daily
+                                    AutoBackupFrequency.WEEKLY -> Res.string.automatic_backup_weekly
+                                    AutoBackupFrequency.MONTHLY -> Res.string.automatic_backup_monthly
+                                },
+                            )
+                        },
+                        enabled = appSettings.autoBackupEnabled,
+                    ) { selectedFrequency -> appSettings.autoBackupFrequency = selectedFrequency.name },
                 ),
         )
 

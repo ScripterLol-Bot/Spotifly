@@ -410,7 +410,7 @@
     <string name="explicit_only">Explicit songs only</string>
     <string name="explicit_only_desc">Hide songs that are not marked explicit</string>
 
-    <string name="action_backup">Back up</string>
+    <string name="action_backup">Download my data</string>
     <string name="action_restore">Restore</string>
     <string name="backup_create_success">Backup created</string>
     <string name="backup_create_failed">Couldn\u0027t create backup</string>
@@ -503,7 +503,7 @@
     <string name="settings_privacy_security">Privacy &amp; security</string>
     <string name="settings_privacy_description">History, screenshot restrictions</string>
     <string name="settings_storage_data">Storage &amp; data</string>
-    <string name="settings_backup_restore_description">Back up your library or import it from other apps</string>
+    <string name="settings_backup_restore_description">Import playlists, sync history or download your data</string>
     <string name="settings_application_about">Application &amp; about</string>
     <string name="settings_open_supported_links_title">Open supported links</string>
     <string name="settings_updates_title">Updates</string>
@@ -810,10 +810,10 @@
         <item quantity="one">Imported %1$d track</item>
         <item quantity="other">Imported %1$d tracks</item>
     </plurals>
-    <string name="backup_restore_export_desc">Export settings, library database, playlists, likes, and history to a zip file</string>
+    <string name="backup_restore_export_desc">Save settings, library, playlists, likes and history in a private ZIP. Keep it safe because it may contain sign-in data.</string>
     <string name="backup_share_title">Share backup</string>
     <string name="backup_share_desc">Create a backup and send it straight to another app</string>
-    <string name="backup_restore_import_desc">Restore a Metrolist backup. The app will restart after a successful restore.</string>
+    <string name="backup_restore_import_desc">Restore a Spotifly or compatible Metrolist ZIP. The app will restart after a successful restore.</string>
     <string name="backup_restore_busy">Working…</string>
     <string name="automatic_backup">Automatic backup</string>
     <string name="automatic_backup_description">Save a local backup automatically and keep the 10 most recent copies.</string>
@@ -2281,7 +2281,7 @@
     <string name="backup_failed">Backup failed: %1$s</string>
     <string name="could_not_open_file_picker">Could not open file picker: %1$s</string>
     <string name="restore_replaces_data">This replaces your current settings, credentials, accounts, and library data. Spotifly will restart automatically.</string>
-    <string name="backup_filename_prefix" translatable="false">metrolist-backup</string>
+    <string name="backup_filename_prefix" translatable="false">Spotifly-backup</string>
     <string name="create_backup_countdown">Create backup (%1$d)</string>
 
     <string name="listen_together_how_it_works">How it works</string>

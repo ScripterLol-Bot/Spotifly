@@ -3,7 +3,7 @@
   <h1>Spotifly</h1>
   <p><strong>An open-source music player for Android by Shazam Creations</strong></p>
   <p>Android 7.0+ &nbsp; · &nbsp; Kotlin &amp; Jetpack Compose &nbsp; · &nbsp; <a href="LICENSE">GPL v3</a></p>
-  <p><a href="#screenshots">Screenshots</a> &nbsp; / &nbsp; <a href="#install-on-android">Install</a> &nbsp; / &nbsp; <a href="#build-from-source">Build</a> &nbsp; / &nbsp; <a href="#troubleshooting">Help</a> &nbsp; / &nbsp; <a href="#credits-and-license">Credits</a></p>
+  <p><a href="#screenshots">Screenshots</a> &nbsp; / &nbsp; <a href="#install-on-android">Install</a> &nbsp; / &nbsp; <a href="#debug">Debug</a> &nbsp; / &nbsp; <a href="#keep-your-history">Backups</a> &nbsp; / &nbsp; <a href="#build-from-source">Build</a> &nbsp; / &nbsp; <a href="#troubleshooting">Help</a> &nbsp; / &nbsp; <a href="#credits-and-license">Credits</a></p>
 </div>
 
 ## Screenshots
@@ -34,7 +34,38 @@ Download the [signed APK](https://spotifly-web.vercel.app/Spotifly.apk) from [Sp
 2. Choose your language, lyrics provider and playback settings.
 3. Pick a song on Home or search for an artist. Tap the mini-player to open Now Playing.
 
-The signed release uses `app.spotifly.music`. The [debug APK](https://spotifly-web.vercel.app/Spotifly-debug.apk) uses `app.spotifly.music.debug`. The two apps have separate libraries, sessions and downloads. To update in place, use an APK signed with the same key. Back up local playlists before uninstalling.
+The signed release uses `app.spotifly.music`. The [debug APK](#debug) uses `app.spotifly.music.debug`. The two apps have separate libraries, sessions and downloads. To update in place, use an APK signed with the same key. Back up local playlists before uninstalling.
+
+## Debug
+
+**[Download Spotifly 14.3.0 debug](https://raw.githubusercontent.com/ScripterLol-Bot/Spotifly/main/debug/Spotifly-debug.apk)** · [SHA-256](debug/Spotifly-debug.apk.sha256) · [Browse the source](androidApp/src/main)
+
+This test build adds a playlist preview, a local history count, a readable history download and a manual sync button. Look for the monochrome Spotifly wing in playback notifications. These changes are in the debug build while the signed release remains on 14.2.0.
+
+## Bring a playlist into Spotifly
+
+1. In Spotify, open a public playlist and select **Share → Copy link**.
+2. Open **Spotifly → Settings → Backup & import → Import a Spotify playlist**.
+3. Tap **Paste**, then **Review**. Check the songs and continue to choose a destination.
+
+A Spotify playlist URI works too. For private playlists, choose **Choose JSON file** and select a playlist JSON from your own Spotify data export. Review all playlists in the file together before continuing. Empty lists and podcast episodes are skipped.
+
+Both paths work without signing in to Spotify. Spotifly uses song titles and artists to look for matches on YouTube Music. Different recordings may match, and some tracks may be unavailable. The original Spotify playlist stays unchanged.
+
+## Keep your history
+
+Open **Settings → Backup & import**. The number under **Your music** counts listening records on this installation, including repeats.
+
+| Action | What it does |
+| --- | --- |
+| **Save listening history** | Saves readable JSON with song and artist details, play times when known, and the source of each record. Keep this file private. |
+| **Sync history now** | Checks for available YouTube Music history. Sign in with the same Google account, enable sync and keep listening history active. Checks are limited to once every five minutes. |
+| **Download my data** | Makes a restorable ZIP with the library, playlists, likes, history and settings. Treat it like a password because it can include session data. |
+| **Restore** | Select a trusted backup ZIP and follow the prompts. Back up the current library first, as restoring replaces local data and restarts Spotifly. |
+
+**Switching phones or builds?** Save the ZIP outside the app before uninstalling. Transfer it privately to the new device and choose **Restore**. The readable JSON is for inspection only. Offline audio must be downloaded again.
+
+Google sign-in alone cannot restore every local play or another person’s account history. People sharing an installation may see local records left on that device after an account switch.
 
 ## Using the player
 

@@ -115,6 +115,10 @@ interface HistoryDao {
     fun events(): Flow<List<EventWithSong>>
 
     @Transaction
+    @Query("SELECT * FROM event WHERE id < :before ORDER BY id DESC LIMIT 250")
+    suspend fun exportHistoryPage(before: Long): List<EventWithSong>
+
+    @Transaction
     @Query("SELECT * FROM event WHERE id IN (:ids)")
     suspend fun historyEventsById(ids: List<Long>): List<EventWithSong>
 
